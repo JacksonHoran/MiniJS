@@ -10,8 +10,6 @@ object Calculator:
     else
       import org.json4s.native.JsonMethods.{pretty, render}
       import behaviors.*
-      val raw = RawBuilder.parseAll(RawBuilder.expr, input).get
-      println("The untyped concrete syntax tree (CST) is: " + raw)
       val expr = result.get
       println("The abstract syntax tree is: " + expr)
       println("It has size " + size(expr) + " and height " + height(expr))
