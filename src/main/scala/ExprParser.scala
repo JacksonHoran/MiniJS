@@ -12,20 +12,24 @@ trait ExprParser[Result] extends JavaTokenParsers:
   given [A, B](using CanEqual[A, A], CanEqual[B, B]): CanEqual[A ~ B, A ~ B] = CanEqual.derived
 
   /** expr ::= term { { "+" | "-" } term }* */
-  def expr: Parser[Result] = term ~! opt(("+" | "-") ~ term) ^^ onExpr
+  def expr: Parser[Result] = term ~! rep(("+" | "-") ~ term) ^^ onExpr
 
   /** term ::= factor { { "*" | "/" | "%" } factor }* */
-  def term: Parser[Result] = factor ~! opt(("*" | "/" | "%") ~ factor) ^^ onTerm
+  def term: Parser[Result] = factor ~! rep(("*" | "/" | "%") ~ factor) ^^ onTerm
 
-  /** factor ::= wholeNumber | "+" factor | "-" factor | "(" expr ")" */
-  def factor: Parser[Result] = 
-    wholeNumber ^^ onNumber
+  /** factor ::= number | "+" factor | "-" factor | "(" expr ")" */
+  def factor: Parser[Result] =
+    number ^^ onNumber
     | "+" ~> factor ^^ onPlusFactor
     | "-" ~> factor ^^ onMinusFactor
     | "(" ~> expr <~ ")" ^^ onParenExpr
 
-  def onExpr: Result ~ Option[String ~ Result] => Result
-  def onTerm: Result ~ Option[String ~ Result] => Result
+  /** number ::= [0-9]+ (must fit in an Int) */
+  def number: Parser[String] =
+    regex("""\d+""".r) ^? ({ case s if s.toIntOption.isDefined => s }, s => s"integer out of range: $s")
+
+  def onExpr: Result ~ List[String ~ Result] => Result
+  def onTerm: Result ~ List[String ~ Result] => Result
   def onNumber: String => Result
   def onPlusFactor: Result => Result
   def onMinusFactor: Result => Result
