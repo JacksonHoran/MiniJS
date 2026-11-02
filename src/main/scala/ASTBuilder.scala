@@ -4,6 +4,17 @@ import Expr.*
 
 object ASTBuilder extends ExprParser[Expr]:
 
+  override def onBlock = Block.apply
+
+  override def onAssign: String ~ Expr => Expr =
+    case name ~ value => Assign(name, value)
+
+  override def onConditional: Expr ~ Expr ~ Option[Expr] => Expr =
+    case guard ~ thenBranch ~ elseBranch => Cond(guard, thenBranch, elseBranch.getOrElse(Block(Nil)))
+
+  override def onLoop: Expr ~ Expr => Expr =
+    case guard ~ body => Loop(guard, body)
+
   override def onExpr: Expr ~ List[String ~ Expr] => Expr =
     case first ~ rest =>
       rest.foldLeft(first):
@@ -18,6 +29,8 @@ object ASTBuilder extends ExprParser[Expr]:
         case (l, _ ~ r) => Mod(l, r)
 
   override def onNumber = Constant.apply compose (_.toInt)
+
+  override def onVariable = Variable.apply
 
   override def onPlusFactor = identity
 
