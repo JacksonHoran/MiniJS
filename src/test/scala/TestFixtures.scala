@@ -83,6 +83,8 @@ object TestFixtures:
       )
     )
 
+  private def setX(value: Int) = Block(List(Assign("x", Constant(value))))
+
   /** Valid programs paired with the AST that `ASTBuilder.repl` produces. */
   val validPrograms: List[(String, Expr)] = List(
     "" -> Nil,
@@ -125,7 +127,13 @@ object TestFixtures:
     "x = 1;\ny = 2;\n" -> List(Assign("x", Constant(1)), Assign("y", Constant(2))),
     "{ }" -> List(Block(Nil)),
     "iffy = whiley + elsewhere;" -> List(Assign("iffy", Plus(Variable("whiley"), Variable("elsewhere")))),
-    "x_1 = 2;" -> List(Assign("x_1", Constant(2)))
+    "x_1 = 2;" -> List(Assign("x_1", Constant(2))),
+    "if (1) { x = 1; } else if (2) { x = 2; }" ->
+      List(Cond(Constant(1), setX(1), Cond(Constant(2), setX(2), Block(Nil)))),
+    "if (1) { x = 1; } else if (2) { x = 2; } else { x = 3; }" ->
+      List(Cond(Constant(1), setX(1), Cond(Constant(2), setX(2), setX(3)))),
+    "if (1) { x = 1; } else if (2) { x = 2; } else if (3) { x = 3; } else { x = 4; }" ->
+      List(Cond(Constant(1), setX(1), Cond(Constant(2), setX(2), Cond(Constant(3), setX(3), setX(4)))))
   ).map((source, statements) => source -> Block(statements))
 
   /** Programs that `ASTBuilder.repl` must reject. */
@@ -151,7 +159,11 @@ object TestFixtures:
     "{ x = 1;",
     "x = 1; }",
     "((1 + y2) - (3 * y4) / 5;",
-    "x = 99999999999;"
+    "x = 99999999999;",
+    "if (1) { x = 1; } else if { x = 2; }",
+    "if (1) { x = 1; } else if (2) x = 2;",
+    "if (1) { x = 1; } else { x = 2; } else { x = 3; }",
+    "if (1) { x = 1; } elseif (2) { x = 2; }"
   )
 
 end TestFixtures

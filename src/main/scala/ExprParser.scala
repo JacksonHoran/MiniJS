@@ -25,9 +25,9 @@ trait ExprParser[Result] extends JavaTokenParsers:
   /** assignment ::= ident "=" expr ";" */
   def assignment: Parser[Result] = ident ~ ("=" ~> expr <~ ";") ^^ onAssign
 
-  /** conditional ::= "if" "(" expr ")" block [ "else" block ] */
+  /** conditional ::= "if" "(" expr ")" block [ "else" ( conditional | block ) ] */
   def conditional: Parser[Result] =
-    keyword("if") ~> ("(" ~> expr <~ ")") ~ block ~ opt(keyword("else") ~> block) ^^ onConditional
+    keyword("if") ~> ("(" ~> expr <~ ")") ~ block ~ opt(keyword("else") ~> (conditional | block)) ^^ onConditional
 
   /** loop ::= "while" "(" expr ")" block */
   def loop: Parser[Result] = keyword("while") ~> ("(" ~> expr <~ ")") ~ block ^^ onLoop
