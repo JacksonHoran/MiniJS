@@ -28,4 +28,13 @@ class Test extends AnyFunSuite:
   test("size(q)") { assert(size(complex2) == 10) }
   test("height(q)") { assert(height(complex2) == 5) }
   test("evaluate(bad)") { assert(evaluate(bad).isFailure) }
+  test("size(whileLoop)") { assert(size(whileLoop) == 11) }
+  test("height(whileLoop)") { assert(height(whileLoop) == 5) }
+  test("size(ifNoElse)") { assert(size(ifNoElse) == 6) }
+  test("height(ifNoElse)") { assert(height(ifNoElse) == 4) }
+  test("statements cannot be evaluated yet") {
+    assert(evaluate(whileLoop).isFailure)
+    assert(evaluate(ifNoElse).isFailure)
+    assert(evaluate(Expr.Variable("x")).isFailure)
+  }
 end Test

@@ -4,18 +4,33 @@ import Expr.*
 
 object ASTBuilder extends ExprParser[Expr]:
 
-  override def onExpr: Expr ~ Option[String ~ Expr] => Expr =
-    case l ~ None => l
-    case l ~ Some("+" ~ r) => Plus(l, r)
-    case l ~ Some("-" ~ r) => Minus(l, r)
+  override def onBlock = Block.apply
 
-  override def onTerm: Expr ~ Option[String ~ Expr] => Expr =
-    case l ~ None => l
-    case l ~ Some("*" ~ r) => Times(l, r)
-    case l ~ Some("/" ~ r) => Div(l, r)
-    case l ~ Some("%" ~ r) => Mod(l, r)
+  override def onAssign: String ~ Expr => Expr =
+    case name ~ value => Assign(name, value)
+
+  override def onConditional: Expr ~ Expr ~ Option[Expr] => Expr =
+    case guard ~ thenBranch ~ elseBranch => Cond(guard, thenBranch, elseBranch.getOrElse(Block(Nil)))
+
+  override def onLoop: Expr ~ Expr => Expr =
+    case guard ~ body => Loop(guard, body)
+
+  override def onExpr: Expr ~ List[String ~ Expr] => Expr =
+    case first ~ rest =>
+      rest.foldLeft(first):
+        case (l, "+" ~ r) => Plus(l, r)
+        case (l, _ ~ r) => Minus(l, r)
+
+  override def onTerm: Expr ~ List[String ~ Expr] => Expr =
+    case first ~ rest =>
+      rest.foldLeft(first):
+        case (l, "*" ~ r) => Times(l, r)
+        case (l, "/" ~ r) => Div(l, r)
+        case (l, _ ~ r) => Mod(l, r)
 
   override def onNumber = Constant.apply compose (_.toInt)
+
+  override def onVariable = Variable.apply
 
   override def onPlusFactor = identity
 
