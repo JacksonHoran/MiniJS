@@ -14,26 +14,37 @@ object behaviors:
     case Times(l, r) => evaluateR(l) * evaluateR(r) // Seq(l, r).map(evaluateR).product
     case Div(l, r)   => evaluateR(l) / evaluateR(r)
     case Mod(l, r)   => evaluateR(l) % evaluateR(r)
+    case _           => throw UnsupportedOperationException(s"cannot evaluate ${e.productPrefix} yet")
 
   def evaluate(e: Expr): Try[Int] = Try(evaluateR(e))
 
   def size(e: Expr): Int = e match
     case Constant(c) => 1
+    case Variable(n) => 1
     case UMinus(r)   => 1 + size(r)
     case Plus(l, r)  => 1 + size(l) + size(r) // 1 + Seq(l, r).map(size).sum
     case Minus(l, r) => 1 + size(l) + size(r)
     case Times(l, r) => 1 + size(l) + size(r)
     case Div(l, r)   => 1 + size(l) + size(r)
     case Mod(l, r)   => 1 + size(l) + size(r)
+    case Assign(_, r)  => 1 + size(r)
+    case Block(ss)     => 1 + ss.map(size).sum
+    case Cond(g, t, f) => 1 + size(g) + size(t) + size(f)
+    case Loop(g, b)    => 1 + size(g) + size(b)
 
   def height(e: Expr): Int = e match
     case Constant(c) => 1
+    case Variable(n) => 1
     case UMinus(r)   => 1 + height(r)
     case Plus(l, r)  => 1 + math.max(height(l), height(r))  // 1 + Seq(l, r).map(height).max
     case Minus(l, r) => 1 + math.max(height(l), height(r))
     case Times(l, r) => 1 + math.max(height(l), height(r))
     case Div(l, r)   => 1 + math.max(height(l), height(r))
     case Mod(l, r)   => 1 + math.max(height(l), height(r))
+    case Assign(_, r)  => 1 + height(r)
+    case Block(ss)     => 1 + ss.map(height).maxOption.getOrElse(0)
+    case Cond(g, t, f) => 1 + Seq(g, t, f).map(height).max
+    case Loop(g, b)    => 1 + math.max(height(g), height(b))
 
   import org.json4s.JsonAST.JValue
   import org.json4s.JsonDSL.*

@@ -42,4 +42,26 @@ object TestFixtures:
 
   val bad = Div(Constant(3), Constant(0))
 
+  val whileLoop =
+    Loop(
+      Variable("y"),
+      Block(
+        List(
+          Assign("r", Plus(Variable("r"), Variable("x"))),
+          Assign("y", Minus(Variable("y"), Constant(1)))
+        )
+      )
+    )
+
+  val whileLoopString = "while (y) { r = r + x; y = y - 1; }"
+
+  val ifNoElse =
+    Cond(
+      Constant(1),
+      Block(List(Assign("x", Constant(2)))),
+      Block(Nil)
+    )
+
+  val ifNoElseString = "if (1) { x = 2; }"
+
 end TestFixtures
