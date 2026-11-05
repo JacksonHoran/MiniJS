@@ -29,12 +29,27 @@ object Calculator:
     else
       Using.resource(TerminalBuilder.builder().system(true).build().nn): terminal =>
         val reader = LineReaderBuilder.builder().terminal(terminal).build().nn
-        var running = true
-        while running do
-          try
-            processExpr(reader.readLine("minijs> ").nn)
-          catch
-            case _: UserInterruptException => () // Ctrl-C cancels the current input.
-            case _: EndOfFileException => running = false // Ctrl-D exits.
+        runRepl(prompt => reader.readLine(prompt).nn)
+
+  private[expressions] def runRepl(readLine: String => String): Unit =
+    var pending = Vector.empty[String]
+    var running = true
+
+    def submitPending(): Unit =
+      if pending.nonEmpty then
+        processExpr(pending.mkString("\n"))
+        pending = Vector.empty
+
+    while running do
+      try
+        val prompt = if pending.isEmpty then "minijs> " else "...> "
+        val line = readLine(prompt)
+        if line.trim.isEmpty then submitPending()
+        else pending = pending :+ line
+      catch
+        case _: UserInterruptException => pending = Vector.empty // Cancel the whole pending program.
+        case _: EndOfFileException =>
+          submitPending() // Preserve a final program when input ends without a blank line.
+          running = false
 
 end Calculator
