@@ -4,9 +4,9 @@ object Calculator:
 
   def processExpr(input: String): Unit =
     println("You entered: " + input)
-    val result = ASTBuilder.parseAll(ASTBuilder.expr, input)
+    val result = ASTBuilder.parseAll(ASTBuilder.repl, input)
     if result.isEmpty then
-      println("This expression could not be parsed")
+      println("These statements could not be parsed")
     else
       import org.json4s.native.JsonMethods.{pretty, render}
       import behaviors.*
@@ -21,10 +21,10 @@ object Calculator:
     if args.length > 0 then
       processExpr(args mkString " ")
     else
-      print("Enter infix expression: ")
+      print("minijs> ")
       scala.io.Source.stdin.getLines() foreach:
         line =>
           processExpr(line)
-          print("Enter infix expression: ")
+          print("minijs> ")
 
 end Calculator
