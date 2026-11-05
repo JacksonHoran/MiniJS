@@ -40,9 +40,9 @@ The work is split evenly by grading points: 3.5 of 7 each. Phase 1 must be finis
 - Support successive `else if` branches.
 
 ### Done when
-- [ ] `sbt test` passes.
-- [ ] The work is pushed to `main`.
-- [ ] Victor has been told Phase 2 can start.
+- [x] `sbt test` passes.
+- [x] The work is pushed to `main`.
+- [x] Victor has been told Phase 2 can start.
 
 ## Phase 2: Victor
 
@@ -83,8 +83,8 @@ Start from the pushed Phase 1 code. Parse input with `ASTBuilder.parseAll(ASTBui
 - Support multi-line input: join lines until the user enters a blank line.
 
 ### Done when
-- [ ] `sbt test` passes.
-- [ ] The work is pushed to `main`.
+- [x] `sbt test` passes.
+- [x] The work is pushed to `main`.
 
 ## Submission
 
