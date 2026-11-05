@@ -1,0 +1,66 @@
+========================================================================
+COMP 371 Project 3a: MiniJS Front End - Evaluation Report
+========================================================================
+Team: Team_12
+Tag: p3a (commit 9f93c54)
+
+------------------------------------------------------------------------
+RUBRIC BREAKDOWN & DETAILED EVALUATION
+------------------------------------------------------------------------
+
+1. Grammar and Resulting AST: 1.5 / 1.5
+   - Expressions and Precedence: Implemented in `src/main/scala/ExprParser.scala`. Chained arithmetic operations group left-to-right (`foldLeft`), with multiplicative operations (*, /, %) taking precedence over additive operations (+, -).
+   - Numbers & Unary Minus: `number` rule matches unsigned digits `\d+` and validates 32-bit Int bounds. Unary minus is parsed as a distinct `UMinus` node.
+   - Identifiers: Excludes reserved keywords (`if`, `else`, `while`) matched on word boundaries (`\b`), while allowing underscores and identifiers with keyword prefixes.
+   - AST Architecture: Clean unified `Expr` enum in `src/main/scala/ast.scala` deriving `CanEqual`, including `Constant`, `Variable`, `UMinus`, binary ops, `Assign`, `Block`, `Cond`, and `Loop`.
+
+2. Parser: 1.5 / 1.5
+   - Required Grammar Productions: Implemented in `ExprParser.scala` (`statement`, `assignment`, `conditional`, `loop`, `block`, `expr`).
+   - Top-Level repl Production: `def repl: Parser[Result] = rep(statement) ^^ onBlock` handles zero or more statements.
+   - Valid and Invalid Syntax: Comprehensive syntax validation. Rejects malformed statements, missing semicolons, number bounds overflows, invalid assignment targets, and keyword collisions (21 distinct rejection tests).
+
+3. toJSON: 1.0 / 1.0
+   - Implemented in `src/main/scala/behaviors.scala` (`toJson(e: Expr)`).
+   - Produces nested JSON structures using `org.json4s.JsonAST` and `JsonDSL`.
+   - Supports all AST constructs: numbers, variables, unary minus, binary ops, assignments, blocks, conditionals, and loops.
+
+4. Unparser / Pretty Printer: 0.75 / 1.0
+   - Implemented in `src/main/scala/behaviors.scala` (`unparse(e: Expr)`).
+   - Converts expressions to parenthesized infix notation.
+   - Puts statements on separate lines with two-space indentation.
+   - Defects:
+     1. Top-level programs (parsed into `Block`) are unparsed wrapped in enclosing braces (`{\n...\n}`).
+     2. Conditionals without an `else` branch unparse with an extraneous `else {\n}` because missing else is modeled as `Block(Nil)` and unconditionally formatted.
+
+5. Testing: 1.0 / 1.0
+   - Test Results: All 122 tests passed across 5 test suites (`sbt test` exit code 0).
+   - Exceptional test coverage: unit tests for parser, invalid syntax rejection, JSON structure, unparser round trips, else-if chains, and extensive REPL behavior tests (multiline buffering, Ctrl-C, EOF handling, syntax error formatting).
+
+6. REPL: 1.0 / 1.0
+   - Implemented in `src/main/scala/Calculator.scala`.
+   - JLine3 integration with interactive multiline line reader (`runRepl`).
+   - Displays primary prompt `minijs> ` and continuation prompt `...> `.
+   - Echoes input, prints AST, size/height, pretty JSON, and unparsed source. Formats error messages with line, column, and caret position.
+
+------------------------------------------------------------------------
+EXTRA CREDIT
+------------------------------------------------------------------------
+- JLine3 Integration: AWARDED (+0.5)
+  Evidence: `build.sbt` includes `"org.jline" % "jline" % "4.4.8"`. `Calculator.scala` uses `TerminalBuilder` and `LineReaderBuilder` with `UserInterruptException` and `EndOfFileException`. Tested in `TestCalculator.scala`.
+- Multi-line Input: AWARDED (+0.5)
+  Evidence: Input lines are buffered until a blank line is submitted. Verified in `TestCalculator.scala`.
+- Successive else-if Branches: AWARDED (+0.5)
+  Evidence: `ExprParser.scala:30` supports `opt(keyword("else") ~> (conditional | block))`. Verified by parser, unparser, and AST tests in `TestStatementParser.scala` and `TestRendering.scala`.
+- F-algebraic AST and Droste Unparser: Not implemented.
+
+Extra Credit Total: +1.5
+
+------------------------------------------------------------------------
+FINAL GRADE
+------------------------------------------------------------------------
+Base Score: 6.75 / 7.0
+Extra Credit: +1.5
+Final Score: 8.25 / 7.0
+
+Feedback: Outstanding submission. Remarkable test suite (122 passing tests) and flawless implementation of all three extra credit features (JLine3, multiline input, and successive else-if branches). To improve, adjust the unparser so top-level programs are not wrapped in outer braces and omitted else branches do not produce an empty `else {}` block.
+========================================================================
