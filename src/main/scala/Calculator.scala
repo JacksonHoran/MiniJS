@@ -1,5 +1,9 @@
 package edu.luc.cs.laufer.cs371.expressions
 
+import org.jline.reader.{EndOfFileException, LineReaderBuilder, UserInterruptException}
+import org.jline.terminal.TerminalBuilder
+import scala.util.Using
+
 object Calculator:
 
   def processExpr(input: String): Unit =
@@ -23,10 +27,14 @@ object Calculator:
     if args.length > 0 then
       processExpr(args mkString " ")
     else
-      print("minijs> ")
-      scala.io.Source.stdin.getLines() foreach:
-        line =>
-          processExpr(line)
-          print("minijs> ")
+      Using.resource(TerminalBuilder.builder().system(true).build().nn): terminal =>
+        val reader = LineReaderBuilder.builder().terminal(terminal).build().nn
+        var running = true
+        while running do
+          try
+            processExpr(reader.readLine("minijs> ").nn)
+          catch
+            case _: UserInterruptException => () // Ctrl-C cancels the current input.
+            case _: EndOfFileException => running = false // Ctrl-D exits.
 
 end Calculator
