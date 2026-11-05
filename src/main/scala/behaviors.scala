@@ -50,7 +50,51 @@ object behaviors:
   import org.json4s.JsonDSL.*
   def toJson(e: Expr): JValue = e match
     case Constant(c) => c
-    case UMinus(r)   => e.productPrefix -> toJson(r)
-    case p           => p.productPrefix -> (0 until p.productArity).map(i => toJson(p.productElement(i).asInstanceOf[Expr]))
+    case Variable(n) => "Variable" -> n
+    case UMinus(r)   => "UMinus" -> toJson(r)
+    case Plus(l, r)  => "Plus" -> List(toJson(l), toJson(r))
+    case Minus(l, r) => "Minus" -> List(toJson(l), toJson(r))
+    case Times(l, r) => "Times" -> List(toJson(l), toJson(r))
+    case Div(l, r)   => "Div" -> List(toJson(l), toJson(r))
+    case Mod(l, r)   => "Mod" -> List(toJson(l), toJson(r))
+    case Assign(n, r) => "Assign" -> (("left" -> n) ~ ("right" -> toJson(r)))
+    case Block(ss) => "Block" -> ss.map(toJson)
+    case Cond(g, t, f) =>
+      "Cond" -> (("guard" -> toJson(g)) ~ ("thenBranch" -> toJson(t)) ~ ("elseBranch" -> toJson(f)))
+    case Loop(g, b) => "Loop" -> (("guard" -> toJson(g)) ~ ("body" -> toJson(b)))
+
+  /** Render expressions as infix and statements with two-space indentation.
+    * A Block keeps its braces, including the outer program block.
+    */
+  def unparse(e: Expr): String = e match
+    case Assign(_, _) | Block(_) | Cond(_, _, _) | Loop(_, _) => unparseStatement(e, 0)
+    case _ => unparseExpression(e)
+
+  private def unparseExpression(e: Expr): String = e match
+    case Constant(c) => c.toString
+    case Variable(n) => n
+    case UMinus(r) => s"-${unparseExpression(r)}"
+    case Plus(l, r) => s"(${unparseExpression(l)} + ${unparseExpression(r)})"
+    case Minus(l, r) => s"(${unparseExpression(l)} - ${unparseExpression(r)})"
+    case Times(l, r) => s"(${unparseExpression(l)} * ${unparseExpression(r)})"
+    case Div(l, r) => s"(${unparseExpression(l)} / ${unparseExpression(r)})"
+    case Mod(l, r) => s"(${unparseExpression(l)} % ${unparseExpression(r)})"
+    case _ => throw IllegalArgumentException("a statement cannot appear inside an expression")
+
+  private def unparseStatement(e: Expr, depth: Int): String =
+    val indent = "  " * depth
+    e match
+      case Assign(n, r) => s"$indent$n = ${unparseExpression(r)};"
+      case Block(ss) =>
+        val lines = ss.map(unparseStatement(_, depth + 1))
+        (List(s"$indent{") ++ lines ++ List(s"$indent}")).mkString("\n")
+      case Cond(g, t, f) =>
+        val thenSource = unparseStatement(t, depth).stripPrefix(indent)
+        val elseSource = unparseStatement(f, depth).stripPrefix(indent)
+        s"${indent}if (${unparseExpression(g)}) $thenSource else $elseSource"
+      case Loop(g, b) =>
+        val body = unparseStatement(b, depth).stripPrefix(indent)
+        s"${indent}while (${unparseExpression(g)}) $body"
+      case _ => s"$indent${unparseExpression(e)};"
 
 end behaviors
