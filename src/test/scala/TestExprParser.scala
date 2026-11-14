@@ -10,7 +10,7 @@ object MainCombinatorParser:
     println(parsedExpr.get)
     println(complex1)
     println(parsedExpr.get == complex1)
-    println(behaviors.evaluate(parsedExpr.get))
+    println(util.Try(behaviors.evaluate(Store.empty)(parsedExpr.get)))
 end MainCombinatorParser
 
 class TestCombinatorParser extends AnyFunSuite:

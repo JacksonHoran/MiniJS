@@ -1,22 +1,26 @@
 package edu.luc.cs.laufer.cs371.expressions
 
-import util.Try
-
 import Expr.*
+import Value.*
 
 object behaviors:
 
-  private def evaluateR(e: Expr): Int = e match
-    case Constant(c) => c
-    case UMinus(r)   => -evaluateR(r)
-    case Plus(l, r)  => evaluateR(l) + evaluateR(r) // Seq(l, r).map(evaluateR).sum
-    case Minus(l, r) => evaluateR(l) - evaluateR(r) // Seq(l, r).map(evaluateR).foldLeft(0)(_ - _)
-    case Times(l, r) => evaluateR(l) * evaluateR(r) // Seq(l, r).map(evaluateR).product
-    case Div(l, r)   => evaluateR(l) / evaluateR(r)
-    case Mod(l, r)   => evaluateR(l) % evaluateR(r)
-    case _           => throw UnsupportedOperationException(s"cannot evaluate ${e.productPrefix} yet")
-
-  def evaluate(e: Expr): Try[Int] = Try(evaluateR(e))
+  /** Evaluate `e` against `store`, updating the store as a side effect.
+    * Evaluation assumes success and throws on failure, so callers wrap the
+    * top-level call in `Try`.
+    */
+  def evaluate(store: Store)(e: Expr): Value =
+    def num(e: Expr): Int = evaluate(store)(e) match
+      case Num(value) => value
+    e match
+      case Constant(c) => Num(c)
+      case UMinus(r)   => Num(-num(r))
+      case Plus(l, r)  => Num(num(l) + num(r))
+      case Minus(l, r) => Num(num(l) - num(r))
+      case Times(l, r) => Num(num(l) * num(r))
+      case Div(l, r)   => Num(num(l) / num(r))
+      case Mod(l, r)   => Num(num(l) % num(r))
+      case _ => throw UnsupportedOperationException(s"cannot evaluate ${e.productPrefix} yet")
 
   def size(e: Expr): Int = e match
     case Constant(c) => 1
