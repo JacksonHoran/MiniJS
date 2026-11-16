@@ -32,9 +32,8 @@ class Test extends AnyFunSuite:
   test("height(whileLoop)") { assert(height(whileLoop) == 5) }
   test("size(ifNoElse)") { assert(size(ifNoElse) == 6) }
   test("height(ifNoElse)") { assert(height(ifNoElse) == 4) }
-  test("statements cannot be evaluated yet") {
+  test("conditionals and loops cannot be evaluated yet") {
     assert(Try(evaluate(Store.empty)(whileLoop)).isFailure)
     assert(Try(evaluate(Store.empty)(ifNoElse)).isFailure)
-    assert(Try(evaluate(Store.empty)(Expr.Variable("x"))).isFailure)
   }
 end Test

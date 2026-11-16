@@ -23,6 +23,10 @@ object behaviors:
       case Times(l, r) => Num(num(l) * num(r))
       case Div(l, r)   => Num(num(l) / num(r))
       case Mod(l, r)   => Num(num(l) % num(r))
+      case Variable(n) => store.getOrElse(n, throw NoSuchFieldException(n))
+      case Assign(n, r) =>
+        store(n) = evaluate(store)(r)
+        Void
       case Block(ss) => ss.foldLeft(Void)((_, s) => evaluate(store)(s))
       case _ => throw UnsupportedOperationException(s"cannot evaluate ${e.productPrefix} yet")
 
