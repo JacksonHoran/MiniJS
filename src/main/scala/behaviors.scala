@@ -5,6 +5,9 @@ import Value.*
 
 object behaviors:
 
+  /** The value of statements that produce nothing, such as assignments and loops. */
+  val Void: Value = Num(0)
+
   /** Evaluate `e` against `store`, updating the store as a side effect.
     * Evaluation assumes success and throws on failure, so callers wrap the
     * top-level call in `Try`.
@@ -20,6 +23,7 @@ object behaviors:
       case Times(l, r) => Num(num(l) * num(r))
       case Div(l, r)   => Num(num(l) / num(r))
       case Mod(l, r)   => Num(num(l) % num(r))
+      case Block(ss) => ss.foldLeft(Void)((_, s) => evaluate(store)(s))
       case _ => throw UnsupportedOperationException(s"cannot evaluate ${e.productPrefix} yet")
 
   def size(e: Expr): Int = e match
