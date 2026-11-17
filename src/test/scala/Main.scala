@@ -32,7 +32,12 @@ class Test extends AnyFunSuite:
   test("height(whileLoop)") { assert(height(whileLoop) == 5) }
   test("size(ifNoElse)") { assert(size(ifNoElse) == 6) }
   test("height(ifNoElse)") { assert(height(ifNoElse) == 4) }
-  test("loops cannot be evaluated yet") {
-    assert(Try(evaluate(Store.empty)(whileLoop)).isFailure)
+  test("evaluate(whileLoop)") {
+    val store = Store.empty
+    store("x") = Value.Num(2)
+    store("y") = Value.Num(3)
+    store("r") = Value.Num(0)
+    assert(evaluate(store)(whileLoop) == Value.Num(0))
+    assert(store.toMap == Map("x" -> Value.Num(2), "y" -> Value.Num(0), "r" -> Value.Num(6)))
   }
 end Test

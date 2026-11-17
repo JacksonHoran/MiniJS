@@ -180,4 +180,67 @@ class TestEvaluator extends AnyFunSuite:
       assert(store.toMap == Map("x" -> Num(if guard == 0 then 3 else 2)))
   }
 
+  test("the multiplication loop matches jsconsole0 and preserves its result for the next input") {
+    val store = Store.empty
+    assert(run(store, "x = 2; y = 3; r = 0; while (y) { r = r + x ; y = y - 1; }").get == Void)
+    assert(store.toMap == Map("x" -> Num(2), "y" -> Num(0), "r" -> Num(6)))
+    assert(run(store, "r;").get == Num(6))
+  }
+
+  test("a zero guard skips the body and returns void") {
+    val (result, store) = run("x = 7; while (0) { x = 9; z; }")
+    assert(result.get == Void)
+    assert(store.toMap == Map("x" -> Num(7)))
+    assert(run("while (0) { }")._1.get == Void)
+  }
+
+  test("loops accept negative guards and recheck expression guards after each iteration") {
+    val (result, store) = run("x = -3; n = 0; while (x) { n = n + 1; x = x + 1; }")
+    assert(result.get == Void)
+    assert(store.toMap == Map("x" -> Num(0), "n" -> Num(3)))
+    val (exprResult, exprStore) = run("x = 0; while (3 - x) { x = x + 1; }")
+    assert(exprResult.get == Void)
+    assert(exprStore.toMap == Map("x" -> Num(3)))
+  }
+
+  test("a loop returns void even when the body's last expression has a value") {
+    val (result, store) = run("x = 1; while (x) { x = 0; 42; }")
+    assert(result.get == Void)
+    assert(store.toMap == Map("x" -> Num(0)))
+  }
+
+  test("nested loops and conditionals share memory and complete in order") {
+    val (result, store) = run(
+      "x = 2; r = 0; while (x) { y = 2; while (y) { if (y - 1) { r = r + 2; } else { r = r + 1; } y = y - 1; } x = x - 1; } r;"
+    )
+    assert(result.get == Num(6))
+    assert(store.toMap == Map("x" -> Num(0), "y" -> Num(0), "r" -> Num(6)))
+  }
+
+  test("an undefined loop guard fails before executing the body or subsequent statements") {
+    val (result, store) = run("x = 1; while (z) { x = 2; } x = 3;")
+    assert(failsWith[NoSuchFieldException](result))
+    assert(store.toMap == Map("x" -> Num(1)))
+  }
+
+  test("a guard that fails on recheck preserves completed iterations") {
+    val (result, store) = run("x = 1; n = 0; while (1 / x) { n = n + 1; x = 0; } n = 9;")
+    assert(failsWith[ArithmeticException](result))
+    assert(store.toMap == Map("x" -> Num(0), "n" -> Num(1)))
+  }
+
+  test("body failures stop the loop and preserve earlier effects") {
+    for failure <- List("z;", "1 / 0;", "1 % 0;") do
+      val (result, store) = run(s"x = 2; while (x) { x = x - 1; $failure x = 9; } x = 10;")
+      if failure == "z;" then assert(failsWith[NoSuchFieldException](result))
+      else assert(failsWith[ArithmeticException](result))
+      assert(store.toMap == Map("x" -> Num(1)))
+  }
+
+  test("many loop iterations do not exhaust the call stack") {
+    val (result, store) = run("x = 50000; while (x) { x = x - 1; }")
+    assert(result.get == Void)
+    assert(store.toMap == Map("x" -> Num(0)))
+  }
+
 end TestEvaluator

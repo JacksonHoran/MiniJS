@@ -29,7 +29,10 @@ object behaviors:
         Void
       case Block(ss) => ss.foldLeft(Void)((_, s) => evaluate(store)(s))
       case Cond(g, t, f) => evaluate(store)(if num(g) != 0 then t else f)
-      case _ => throw UnsupportedOperationException(s"cannot evaluate ${e.productPrefix} yet")
+      case Loop(g, b) =>
+        while num(g) != 0 do
+          val _ = evaluate(store)(b)
+        Void
 
   def size(e: Expr): Int = e match
     case Constant(c) => 1
