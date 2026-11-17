@@ -28,6 +28,7 @@ object behaviors:
         store(n) = evaluate(store)(r)
         Void
       case Block(ss) => ss.foldLeft(Void)((_, s) => evaluate(store)(s))
+      case Cond(g, t, f) => evaluate(store)(if num(g) != 0 then t else f)
       case _ => throw UnsupportedOperationException(s"cannot evaluate ${e.productPrefix} yet")
 
   def size(e: Expr): Int = e match

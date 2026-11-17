@@ -121,4 +121,63 @@ class TestEvaluator extends AnyFunSuite:
     assert(failsWith[ArithmeticException](run("3 % 0;")._1))
   }
 
+  test("conditionals select a branch using zero or nonzero guards") {
+    for (guard, expected) <- List((0, 3), (1, 2), (7, 2), (-1, 2)) do
+      val (result, store) = run(s"if ($guard) { x = 2; } else { x = 3; }")
+      assert(result.get == Void)
+      assert(store.toMap == Map("x" -> Num(expected)))
+  }
+
+  test("a conditional returns the selected branch's value") {
+    assert(run("if (1) { 5; } else { 6; }")._1.get == Num(5))
+    assert(run("if (0) { 5; } else { 6; }")._1.get == Num(6))
+  }
+
+  test("a false conditional without else returns void and leaves memory unchanged") {
+    val (result, store) = run("if (0) { x = 2; }")
+    assert(result.get == Void)
+    assert(store.isEmpty)
+    assert(run("if (1) { 7; }")._1.get == Num(7))
+  }
+
+  test("conditionals read guards and update variables in the shared store") {
+    val (result, store) = run("x = 2; if (x - 2) { x = 9; } else { x = x + 1; } x;")
+    assert(result.get == Num(3))
+    assert(store.toMap == Map("x" -> Num(3)))
+  }
+
+  test("unselected branches neither fail nor change memory") {
+    val (thenResult, thenStore) = run("if (1) { 5; } else { x = 1; z; }")
+    assert(thenResult.get == Num(5))
+    assert(thenStore.isEmpty)
+    val (elseResult, elseStore) = run("if (0) { x = 1; 1 / 0; } else { 6; }")
+    assert(elseResult.get == Num(6))
+    assert(elseStore.isEmpty)
+  }
+
+  test("else if chains select the first true branch or the final else") {
+    for (first, second, expected) <- List((1, 1, 10), (0, -2, 20), (0, 0, 30)) do
+      assert(run(s"if ($first) { 10; } else if ($second) { 20; } else { 30; }")._1.get == Num(expected))
+    assert(run("if (1) { 10; } else if (z) { 20; }")._1.get == Num(10))
+    assert(run("if (1) { if (0) { z; } else { 7; } } else { z; }")._1.get == Num(7))
+    assert(run("if (0) { z; } else if (0) { z; } else { 8; }")._1.get == Num(8))
+    assert(run("if (0) { z; } else if (0) { z; }")._1.get == Void)
+  }
+
+  test("a failing guard executes neither branch and stops the program") {
+    val (result, store) = run("x = 1; if (z) { x = 2; } else { x = 3; } x = 4;")
+    assert(failsWith[NoSuchFieldException](result))
+    assert(store.toMap == Map("x" -> Num(1)))
+    assert(failsWith[ArithmeticException](run("if (1 / 0) { 5; } else { 6; }")._1))
+  }
+
+  test("failures in selected branches preserve earlier effects and stop execution") {
+    for guard <- List(0, 1) do
+      val (result, store) = run(
+        s"if ($guard) { x = 2; z; x = 9; } else { x = 3; z; x = 9; } x = 10;"
+      )
+      assert(failsWith[NoSuchFieldException](result))
+      assert(store.toMap == Map("x" -> Num(if guard == 0 then 3 else 2)))
+  }
+
 end TestEvaluator
