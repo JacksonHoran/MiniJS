@@ -16,6 +16,21 @@ Project 3a must be finished first. Phase 2 of this split builds on the 3a REPL.
 | Testing: conditional, loop, REPL, failures | 1.5 | Victor |
 | **Total** | **7** | **3.5 each** |
 
+## Completion status
+
+The implementation is complete on `victor-implementation`; merging it into `main`
+and submitting on Sakai remain. The README documents running the REPL, blank-line
+submission, semantics, and an example session. The repository is private;
+course staff access still needs confirmation before submission.
+
+| Assignment requirement | Implementation | Verification |
+|---|---|---|
+| Integer values and mutable memory | `values.scala` | `TestEvaluator` |
+| Variables, assignment, block | `behaviors.scala` | `TestEvaluator`, `Test` |
+| Conditional and loop | `behaviors.scala` | `TestEvaluator`, `Test` |
+| REPL integration, memory before/after, top-level `Try` | `Calculator.scala` | `TestCalculator` |
+| Valid examples and runtime failures | Evaluator and REPL | 161 passing tests; live `sbt run` checked |
+
 ## Shared design
 
 Both phases follow these rules so the pieces fit together.
@@ -88,9 +103,9 @@ Chrome prints `0` for the first line because a loop's result is the value of the
 - Test that `x = 1; z;` fails but leaves `x -> Num(1)` in the store.
 
 ### Done when
-- [ ] `sbt test` passes.
-- [ ] The work is pushed to `main`.
-- [ ] Victor has been told Phase 2 can start.
+- [x] `sbt test` passes.
+- [x] The work is pushed to `main`.
+- [x] Phase 2 builds on the merged Phase 1 implementation.
 
 ## Phase 2: Victor
 
@@ -130,8 +145,9 @@ Start from the pushed Phase 1 code. Reuse the fixtures in `TestFixtures.scala` a
 - Test that the store carries over between two separate inputs evaluated against the same store.
 
 ### Done when
-- [ ] `sbt test` passes.
-- [ ] The work is pushed to `main`.
+- [x] `sbt test` passes.
+- [x] Conditional, loop, and REPL implementation is pushed to `victor-implementation`.
+- [ ] The work is merged into `main`.
 
 ## Submission
 
