@@ -85,7 +85,48 @@ constructs, nested programs, skipped branches, zero and negative guards, failure
 50,000 loop iterations, persistent REPL memory, and recovery after errors.
 It also covers the assignment's `{ x = 7; x; }` block and screenshot loop examples.
 
+### Verified results
+
+- `sbt test`: **161 tests passed** across six suites.
+- Interactive `sbt run`: **42 live checks passed**, covering the assignment
+  examples, arithmetic, conditional branches, nested loops, 50,000 iterations,
+  persistent memory, recovery from syntax and runtime errors, pending input at
+  EOF, and independent memory in a new session.
+- The screenshot loop returns `Success(Num(0))` with `x=2`, `y=0`, and `r=6`;
+  a separate `r;` submission returns `Success(Num(6))`.
+- Ctrl-C was checked separately: it discards pending input and the REPL continues.
+  In the verification environment, sbt later returned exit status 1 after that
+  interrupt; normal Ctrl-D shutdown returned status 0.
+
+The live checks were performed against the running REPL; they are separate from
+the committed ScalaTest suite. No implementation changes followed verification.
+
+## Project 3b status
+
+The implementation on `victor-implementation` covers the published rubric:
+
+| Requirement | Implementation and verification |
+|---|---|
+| Variable | Store lookup; undefined names produce a failure |
+| Assignment | Creates or updates names; returns `Num(0)` |
+| Conditional | Evaluates only the selected branch and returns its value |
+| Loop | Rechecks the guard, updates memory, and returns `Num(0)` |
+| Block | Executes in order and returns its last value |
+| Testing | Evaluator, parser, rendering, REPL, and failure cases |
+| REPL integration | Persistent memory, memory display, results, and error recovery |
+
+The Project 3b assignment does not list extra credit. JLine, multiline input, and
+`else if` support are retained from Project 3a.
+
 ## Submission
+
+Remaining steps:
+
+- [ ] Review and merge `victor-implementation` into `main`.
+- [ ] Confirm the instructor, TA, and tutor have access to the private repository.
+- [ ] Select the final merged commit's seven-character hash, or create and push `p3b`.
+- [ ] Have one team member submit the repo URL, hash or tag, and both team names on Sakai.
+
 
 Merge the completed `victor-implementation` branch into the group repo's `main`
 after review. Before submitting, confirm course staff have access to the private
