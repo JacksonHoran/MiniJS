@@ -147,7 +147,7 @@ Start from the pushed Phase 1 code. Reuse the fixtures in `TestFixtures.scala` a
 ### Done when
 - [x] `sbt test` passes.
 - [x] Conditional, loop, and REPL implementation is pushed to `victor-implementation`.
-- [ ] The work is merged into `main`.
+- [x] The work is merged into `main`.
 
 ## Submission
 
