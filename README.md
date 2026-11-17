@@ -122,10 +122,10 @@ The Project 3b assignment does not list extra credit. JLine, multiline input, an
 
 Remaining steps:
 
-- [ ] Review and merge `victor-implementation` into `main`.
-- [ ] Confirm the instructor, TA, and tutor have access to the private repository.
-- [ ] Select the final merged commit's seven-character hash, or create and push `p3b`.
-- [ ] Have one team member submit the repo URL, hash or tag, and both team names on Sakai.
+- [x] Review and merge `victor-implementation` into `main`.
+- [x] Confirm the instructor, TA, and tutor have access to the private repository.
+- [x] Select the final merged commit's seven-character hash, or create and push `p3b`.
+- [x] Have one team member submit the repo URL, hash or tag, and both team names on Sakai.
 
 
 Merge the completed `victor-implementation` branch into the group repo's `main`
