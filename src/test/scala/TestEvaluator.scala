@@ -243,4 +243,114 @@ class TestEvaluator extends AnyFunSuite:
     assert(store.toMap == Map("x" -> Num(0)))
   }
 
+  private def ins(fields: (String, Value)*): Value = Ins(collection.mutable.Map(fields*))
+
+  private def fieldsOf(store: Store, name: String): Store = store(name) match
+    case Ins(fields) => fields
+    case other       => fail(s"$name is $other, not a structure")
+
+  test("creating a structure evaluates to void and stores its field values") {
+    val (result, store) = run("x = { a: 3 + 4, b: 5 + 6 };")
+    assert(result.get == Void)
+    assert(store.toMap == Map("x" -> ins("a" -> Num(7), "b" -> Num(11))))
+  }
+
+  test("an empty structure has no fields") {
+    val (_, store) = run("x = {};")
+    assert(store.toMap == Map("x" -> ins()))
+  }
+
+  test("nested structures become nested instances") {
+    val (_, store) = run("list = { head: 1, tail: { head: 2, tail: { head: 3, tail: 0 } } };")
+    val third = ins("head" -> Num(3), "tail" -> Num(0))
+    assert(store.toMap == Map("list" -> ins("head" -> Num(1), "tail" -> ins("head" -> Num(2), "tail" -> third))))
+  }
+
+  test("a structure used as a statement evaluates to the structure") {
+    assert(run("{ a: 1 };")._1.get == ins("a" -> Num(1)))
+    assert(run("({});")._1.get == ins())
+  }
+
+  test("field values are evaluated against the store") {
+    val (_, store) = run("y = 2; x = { a: y, b: y * 3, c: { d: y } };")
+    assert(store("x") == ins("a" -> Num(2), "b" -> Num(6), "c" -> ins("d" -> Num(2))))
+  }
+
+  test("a failing field value fails the whole structure and assigns nothing") {
+    val (result, store) = run("x = { a: 1, b: z };")
+    assert(failsWith[NoSuchFieldException](result))
+    assert(store.isEmpty)
+  }
+
+  test("each structure literal creates a new instance") {
+    val (_, store) = run("x = {}; y = {};")
+    assert(!(fieldsOf(store, "x") eq fieldsOf(store, "y")))
+  }
+
+  test("assigning a structure to a variable shares it instead of copying it") {
+    val (_, store) = run("x = { a: 1 }; y = x;")
+    assert(fieldsOf(store, "x") eq fieldsOf(store, "y"))
+  }
+
+  test("selecting a field evaluates to its value") {
+    assert(run("x = { a: 3 + 4, b: 5 + 6 }; x.a;")._1.get == Num(7))
+    assert(run("x = { a: 3 + 4, b: 5 + 6 }; x.b;")._1.get == Num(11))
+  }
+
+  test("chained selections follow nested structures") {
+    val list = "list = { head: 1, tail: { head: 2, tail: { head: 3, tail: 0 } } };"
+    assert(run(s"$list list.tail.tail.head;")._1.get == Num(3))
+    assert(run(s"$list list.tail;")._1.get == ins("head" -> Num(2), "tail" -> ins("head" -> Num(3), "tail" -> Num(0))))
+  }
+
+  test("selected fields can be used in arithmetic") {
+    val source = "r = { c: { first: 25, second: 35 } }; r.c.first + r.c.second;"
+    assert(run(source)._1.get == Num(60))
+  }
+
+  test("selecting a missing field fails with NoSuchFieldException") {
+    val (result, _) = run("x = { a: 1 }; x.b;")
+    assert(failsWith[NoSuchFieldException](result))
+    assert(result.failed.get.getMessage == "b")
+  }
+
+  test("selecting a field of a number fails with NoSuchFieldException") {
+    assert(failsWith[NoSuchFieldException](run("x = 5; x.a;")._1))
+    assert(failsWith[NoSuchFieldException](run("list = { tail: 0 }; list.tail.head;")._1))
+  }
+
+  test("selecting from an undefined variable fails with NoSuchFieldException") {
+    val (result, _) = run("y.a;")
+    assert(failsWith[NoSuchFieldException](result))
+    assert(result.failed.get.getMessage == "y")
+  }
+
+  test("arithmetic on a structure fails with IllegalArgumentException") {
+    for source <- List("x + 1;", "1 - x;", "x * 2;", "2 / x;", "x % 2;", "-x;", "x + {};") do
+      assert(failsWith[IllegalArgumentException](run(s"x = { a: 1 }; $source")._1), source)
+  }
+
+  test("structures are true in conditionals, even when empty") {
+    val (_, store) = run("if ({}) { x = 1; } else { x = 2; }")
+    assert(store("x") == Num(1))
+  }
+
+  test("structures keep a loop running until the guard becomes zero") {
+    val (result, store) = run("s = { a: 1 }; n = 0; while (s) { n = n + 1; s = 0; }")
+    assert(result.get == Void)
+    assert(store("n") == Num(1))
+  }
+
+  test("the linked list loop matches jsconsole_3C") {
+    val store = Store.empty
+    assert(run(store, "l = { head: 1, tail: { head: 2, tail: { head: 3, tail: 0 } } };").get == Void)
+    assert(run(store, "sum = 0;").get == Void)
+    assert(run(store, "curr = l;").get == Void)
+    assert(fieldsOf(store, "curr") eq fieldsOf(store, "l"))
+    assert(run(store, "while (curr) { sum = sum + curr.head ; curr = curr.tail ; }").get == Void)
+    assert(run(store, "sum;").get == Num(6))
+    assert(store("curr") == Num(0))
+    assert(store("l") == ins("head" -> Num(1), "tail" -> ins("head" -> Num(2), "tail" -> ins("head" -> Num(3), "tail" -> Num(0)))))
+  }
+
 end TestEvaluator

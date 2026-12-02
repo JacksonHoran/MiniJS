@@ -22,8 +22,8 @@ trait ExprParser[Result] extends JavaTokenParsers:
     | block
     | expr <~ ";"
 
-  /** assignment ::= ident "=" expr ";" */
-  def assignment: Parser[Result] = ident ~ ("=" ~> expr <~ ";") ^^ onAssign
+  /** assignment ::= ident { "." ident }* "=" expr ";" */
+  def assignment: Parser[Result] = ident ~ rep("." ~> ident) ~ ("=" ~> expr <~ ";") ^^ onAssign
 
   /** conditional ::= "if" "(" expr ")" block [ "else" ( conditional | block ) ] */
   def conditional: Parser[Result] =
@@ -41,13 +41,20 @@ trait ExprParser[Result] extends JavaTokenParsers:
   /** term ::= factor { { "*" | "/" | "%" } factor }* */
   def term: Parser[Result] = factor ~! rep(("*" | "/" | "%") ~ factor) ^^ onTerm
 
-  /** factor ::= number | ident | "+" factor | "-" factor | "(" expr ")" */
+  /** factor ::= ident { "." ident }* | number | "+" factor | "-" factor | "(" expr ")" | struct */
   def factor: Parser[Result] =
     number ^^ onNumber
-    | ident ^^ onVariable
+    | (ident ^^ onVariable) ~ rep("." ~> ident) ^^ onSelect
     | "+" ~> factor ^^ onPlusFactor
     | "-" ~> factor ^^ onMinusFactor
     | "(" ~> expr <~ ")" ^^ onParenExpr
+    | struct
+
+  /** struct ::= "{" "}" | "{" field { "," field }* "}" */
+  def struct: Parser[Result] = "{" ~> repsep(field, ",") <~ "}" ^^ onStruct
+
+  /** field ::= ident ":" expr */
+  def field: Parser[String ~ Result] = ident ~ (":" ~> expr)
 
   /** number ::= [0-9]+ (must fit in an Int) */
   def number: Parser[String] =
@@ -64,13 +71,15 @@ trait ExprParser[Result] extends JavaTokenParsers:
   private def keyword(word: String): Parser[String] = regex(s"$word\\b".r)
 
   def onBlock: List[Result] => Result
-  def onAssign: String ~ Result => Result
+  def onAssign: String ~ List[String] ~ Result => Result
   def onConditional: Result ~ Result ~ Option[Result] => Result
   def onLoop: Result ~ Result => Result
   def onExpr: Result ~ List[String ~ Result] => Result
   def onTerm: Result ~ List[String ~ Result] => Result
   def onNumber: String => Result
   def onVariable: String => Result
+  def onSelect: Result ~ List[String] => Result
+  def onStruct: List[String ~ Result] => Result
   def onPlusFactor: Result => Result
   def onMinusFactor: Result => Result
   def onParenExpr: Result => Result
