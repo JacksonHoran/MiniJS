@@ -1,5 +1,6 @@
 package edu.luc.cs.laufer.cs371.expressions
 
+import scala.collection.immutable.ListMap
 import Expr.*
 
 object ASTBuilder extends ExprParser[Expr]:
@@ -31,6 +32,13 @@ object ASTBuilder extends ExprParser[Expr]:
   override def onNumber = Constant.apply compose (_.toInt)
 
   override def onVariable = Variable.apply
+
+  override def onSelect: Expr ~ List[String] => Expr =
+    case root ~ fields => fields.foldLeft(root)(Select.apply)
+
+  /** A repeated field name keeps its last value, as in JavaScript. */
+  override def onStruct: List[String ~ Expr] => Expr =
+    fields => Struct(ListMap.from(fields.map { case name ~ value => name -> value }))
 
   override def onPlusFactor = identity
 

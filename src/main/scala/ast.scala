@@ -1,5 +1,7 @@
 package edu.luc.cs.laufer.cs371.expressions
 
+import scala.collection.immutable.ListMap
+
 /** An initial algebra of arithmetic expressions and imperative statements. */
 enum Expr derives CanEqual:
   case Constant(value: Int)
@@ -15,3 +17,7 @@ enum Expr derives CanEqual:
   case Block(statements: List[Expr])
   case Cond(guard: Expr, thenBranch: Expr, elseBranch: Expr)
   case Loop(guard: Expr, body: Expr)
+  /** A structure literal such as `{ a: 1, b: x }`. `ListMap` keeps the fields in source order. */
+  case Struct(fields: ListMap[String, Expr])
+  /** One field selection. Chains nest, so `x.a.b` is `Select(Select(Variable(x), a), b)`. */
+  case Select(target: Expr, field: String)

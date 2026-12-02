@@ -2,6 +2,7 @@ package edu.luc.cs.laufer.cs371.expressions
 
 object TestFixtures:
 
+  import scala.collection.immutable.ListMap
   import Expr.*
 
   val complex1 =
@@ -143,6 +144,52 @@ object TestFixtures:
     "if (1) { x.iffy = 2; }" -> List(Cond(Constant(1), Block(List(Assign(List("x", "iffy"), Constant(2)))), Block(Nil)))
   ).map((source, statements) => source -> Block(statements))
 
+  private def struct(fields: (String, Expr)*) = Struct(ListMap(fields*))
+
+  private def select(root: String, fields: String*): Expr = fields.foldLeft(Variable(root): Expr)(Select.apply)
+
+  val listStruct =
+    struct("head" -> Constant(1), "tail" -> struct("head" -> Constant(2), "tail" -> struct("head" -> Constant(3), "tail" -> Constant(0))))
+
+  /** Valid programs with structures, paired with the AST that `ASTBuilder.repl` produces.
+    * Kept apart from `validPrograms` until the unparser supports structures.
+    */
+  val structurePrograms: List[(String, Expr)] = List(
+    "x = { a: 3 + 4, b: 5 + 6 };" ->
+      List(Assign(List("x"), struct("a" -> Plus(Constant(3), Constant(4)), "b" -> Plus(Constant(5), Constant(6))))),
+    "list = { head: 1, tail: { head: 2, tail: { head: 3, tail: 0 } } };" -> List(Assign(List("list"), listStruct)),
+    "x.a;" -> List(select("x", "a")),
+    "list.tail.tail.head;" -> List(select("list", "tail", "tail", "head")),
+    "x = {};" -> List(Assign(List("x"), struct())),
+    "x = { };" -> List(Assign(List("x"), struct())),
+    "{}" -> List(Block(Nil)),
+    "{ a: 1 };" -> List(struct("a" -> Constant(1))),
+    "x = { a: {}, b: y.c };" -> List(Assign(List("x"), struct("a" -> struct(), "b" -> select("y", "c")))),
+    "x = { a: 1, a: 2 };" -> List(Assign(List("x"), struct("a" -> Constant(2)))),
+    "-x.a * 2;" -> List(Times(UMinus(select("x", "a")), Constant(2))),
+    "x . a;" -> List(select("x", "a")),
+    "r.course1.totalScore = r.course1.firstExamScore + r.course1.secondExamScore;" ->
+      List(
+        Assign(
+          List("r", "course1", "totalScore"),
+          Plus(select("r", "course1", "firstExamScore"), select("r", "course1", "secondExamScore"))
+        )
+      ),
+    "r.course2 = r.course1;" -> List(Assign(List("r", "course2"), select("r", "course1"))),
+    "while (curr) { sum = sum + curr.head ; curr = curr.tail ; }" ->
+      List(
+        Loop(
+          Variable("curr"),
+          Block(
+            List(
+              Assign(List("sum"), Plus(Variable("sum"), select("curr", "head"))),
+              Assign(List("curr"), select("curr", "tail"))
+            )
+          )
+        )
+      )
+  ).map((source, statements) => source -> Block(statements))
+
   /** Programs that `ASTBuilder.repl` must reject. */
   val invalidPrograms: List[String] = List(
     "x = ;",
@@ -178,7 +225,20 @@ object TestFixtures:
     "x.a. = 1;",
     "x.if = 1;",
     "x.a = ;",
-    "x.a = 1"
+    "x.a = 1",
+    "x = { a };",
+    "x = { a: 1, };",
+    "x = { , };",
+    "x = { 1: 2 };",
+    "x = { if: 1 };",
+    "x = { a: 1 b: 2 };",
+    "x = { a = 1 };",
+    "x = { a: 1 ;",
+    "x = { a: x = 1 };",
+    "x.;",
+    "x.a.;",
+    "x = 1.a;",
+    "{};"
   )
 
 end TestFixtures

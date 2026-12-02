@@ -41,13 +41,20 @@ trait ExprParser[Result] extends JavaTokenParsers:
   /** term ::= factor { { "*" | "/" | "%" } factor }* */
   def term: Parser[Result] = factor ~! rep(("*" | "/" | "%") ~ factor) ^^ onTerm
 
-  /** factor ::= number | ident | "+" factor | "-" factor | "(" expr ")" */
+  /** factor ::= ident { "." ident }* | number | "+" factor | "-" factor | "(" expr ")" | struct */
   def factor: Parser[Result] =
     number ^^ onNumber
-    | ident ^^ onVariable
+    | (ident ^^ onVariable) ~ rep("." ~> ident) ^^ onSelect
     | "+" ~> factor ^^ onPlusFactor
     | "-" ~> factor ^^ onMinusFactor
     | "(" ~> expr <~ ")" ^^ onParenExpr
+    | struct
+
+  /** struct ::= "{" "}" | "{" field { "," field }* "}" */
+  def struct: Parser[Result] = "{" ~> repsep(field, ",") <~ "}" ^^ onStruct
+
+  /** field ::= ident ":" expr */
+  def field: Parser[String ~ Result] = ident ~ (":" ~> expr)
 
   /** number ::= [0-9]+ (must fit in an Int) */
   def number: Parser[String] =
@@ -71,6 +78,8 @@ trait ExprParser[Result] extends JavaTokenParsers:
   def onTerm: Result ~ List[String ~ Result] => Result
   def onNumber: String => Result
   def onVariable: String => Result
+  def onSelect: Result ~ List[String] => Result
+  def onStruct: List[String ~ Result] => Result
   def onPlusFactor: Result => Result
   def onMinusFactor: Result => Result
   def onParenExpr: Result => Result

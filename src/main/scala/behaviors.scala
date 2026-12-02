@@ -35,6 +35,8 @@ object behaviors:
         while num(g) != 0 do
           val _ = evaluate(store)(b)
         Void
+      case Struct(_) | Select(_, _) =>
+        throw UnsupportedOperationException("structures are not supported yet")
 
   def size(e: Expr): Int = e match
     case Constant(c) => 1
@@ -49,6 +51,8 @@ object behaviors:
     case Block(ss)     => 1 + ss.map(size).sum
     case Cond(g, t, f) => 1 + size(g) + size(t) + size(f)
     case Loop(g, b)    => 1 + size(g) + size(b)
+    case Struct(fs)    => 1 + fs.values.map(size).sum
+    case Select(t, _)  => 1 + size(t)
 
   def height(e: Expr): Int = e match
     case Constant(c) => 1
@@ -63,8 +67,10 @@ object behaviors:
     case Block(ss)     => 1 + ss.map(height).maxOption.getOrElse(0)
     case Cond(g, t, f) => 1 + Seq(g, t, f).map(height).max
     case Loop(g, b)    => 1 + math.max(height(g), height(b))
+    case Struct(fs)    => 1 + fs.values.map(height).maxOption.getOrElse(0)
+    case Select(t, _)  => 1 + height(t)
 
-  import org.json4s.JsonAST.JValue
+  import org.json4s.JsonAST.{JField, JObject, JValue}
   import org.json4s.JsonDSL.*
   def toJson(e: Expr): JValue = e match
     case Constant(c) => c
@@ -80,6 +86,8 @@ object behaviors:
     case Cond(g, t, f) =>
       "Cond" -> (("guard" -> toJson(g)) ~ ("thenBranch" -> toJson(t)) ~ ("elseBranch" -> toJson(f)))
     case Loop(g, b) => "Loop" -> (("guard" -> toJson(g)) ~ ("body" -> toJson(b)))
+    case Struct(fs) => "Struct" -> JObject(fs.toList.map((name, value) => JField(name, toJson(value))))
+    case Select(t, f) => "Select" -> (("target" -> toJson(t)) ~ ("field" -> f))
 
   /** Render expressions as infix and statements with two-space indentation.
     * A Block keeps its braces, including the outer program block.

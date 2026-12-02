@@ -1,5 +1,6 @@
 package edu.luc.cs.laufer.cs371.expressions
 
+import scala.collection.immutable.ListMap
 import org.scalatest.funsuite.AnyFunSuite
 import org.json4s.native.JsonMethods.{compact, render}
 import Expr.*
@@ -20,6 +21,9 @@ class TestRendering extends AnyFunSuite:
     Assign(List("x"), Variable("y")) -> """{"Assign":{"left":["x"],"right":{"Variable":"y"}}}""",
     Assign(List("x", "a", "b"), Constant(1)) -> """{"Assign":{"left":["x","a","b"],"right":1}}""",
     Block(Nil) -> """{"Block":[]}""",
+    Struct(ListMap.empty) -> """{"Struct":{}}""",
+    Struct(ListMap("b" -> Constant(1), "a" -> Variable("y"))) -> """{"Struct":{"b":1,"a":{"Variable":"y"}}}""",
+    Select(Select(Variable("x"), "a"), "b") -> """{"Select":{"target":{"Select":{"target":{"Variable":"x"},"field":"a"}},"field":"b"}}""",
     Block(List(Constant(1), Variable("x"))) -> """{"Block":[1,{"Variable":"x"}]}""",
     ifNoElse -> """{"Cond":{"guard":1,"thenBranch":{"Block":[{"Assign":{"left":["x"],"right":2}}]},"elseBranch":{"Block":[]}}}""",
     whileLoop -> """{"Loop":{"guard":{"Variable":"y"},"body":{"Block":[{"Assign":{"left":["r"],"right":{"Plus":[{"Variable":"r"},{"Variable":"x"}]}}},{"Assign":{"left":["y"],"right":{"Minus":[{"Variable":"y"},1]}}}]}}}"""
