@@ -14,7 +14,7 @@ class TestCalculator extends AnyFunSuite:
   test("a program displays its input, AST, JSON, and formatted source") {
     val output = captureOutput(Calculator.processExpr("x = 5; y = 7;"))
     assert(output.startsWith("Memory: Map()\nYou entered: x = 5; y = 7;\n"))
-    assert(output.contains("The abstract syntax tree is: Block(List(Assign(x,Constant(5)), Assign(y,Constant(7))))"))
+    assert(output.contains("The abstract syntax tree is: Block(List(Assign(List(x),Constant(5)), Assign(List(y),Constant(7))))"))
     assert(output.contains("The JSON structure corresponding to the AST is:\n"))
     assert(output.contains("\"Assign\""))
     assert(output.contains("The unparsed statements are:\n{\n  x = 5;\n  y = 7;\n}\n"))

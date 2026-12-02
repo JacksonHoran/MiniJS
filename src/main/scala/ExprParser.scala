@@ -22,8 +22,8 @@ trait ExprParser[Result] extends JavaTokenParsers:
     | block
     | expr <~ ";"
 
-  /** assignment ::= ident "=" expr ";" */
-  def assignment: Parser[Result] = ident ~ ("=" ~> expr <~ ";") ^^ onAssign
+  /** assignment ::= ident { "." ident }* "=" expr ";" */
+  def assignment: Parser[Result] = ident ~ rep("." ~> ident) ~ ("=" ~> expr <~ ";") ^^ onAssign
 
   /** conditional ::= "if" "(" expr ")" block [ "else" ( conditional | block ) ] */
   def conditional: Parser[Result] =
@@ -64,7 +64,7 @@ trait ExprParser[Result] extends JavaTokenParsers:
   private def keyword(word: String): Parser[String] = regex(s"$word\\b".r)
 
   def onBlock: List[Result] => Result
-  def onAssign: String ~ Result => Result
+  def onAssign: String ~ List[String] ~ Result => Result
   def onConditional: Result ~ Result ~ Option[Result] => Result
   def onLoop: Result ~ Result => Result
   def onExpr: Result ~ List[String ~ Result] => Result

@@ -24,9 +24,11 @@ object behaviors:
       case Div(l, r)   => Num(num(l) / num(r))
       case Mod(l, r)   => Num(num(l) % num(r))
       case Variable(n) => store.getOrElse(n, throw NoSuchFieldException(n))
-      case Assign(n, r) =>
+      case Assign(List(n), r) =>
         store(n) = evaluate(store)(r)
         Void
+      case Assign(_, _) =>
+        throw UnsupportedOperationException("assignment to a field is not supported yet")
       case Block(ss) => ss.foldLeft(Void)((_, s) => evaluate(store)(s))
       case Cond(g, t, f) => evaluate(store)(if num(g) != 0 then t else f)
       case Loop(g, b) =>
@@ -73,7 +75,7 @@ object behaviors:
     case Times(l, r) => "Times" -> List(toJson(l), toJson(r))
     case Div(l, r)   => "Div" -> List(toJson(l), toJson(r))
     case Mod(l, r)   => "Mod" -> List(toJson(l), toJson(r))
-    case Assign(n, r) => "Assign" -> (("left" -> n) ~ ("right" -> toJson(r)))
+    case Assign(path, r) => "Assign" -> (("left" -> path) ~ ("right" -> toJson(r)))
     case Block(ss) => "Block" -> ss.map(toJson)
     case Cond(g, t, f) =>
       "Cond" -> (("guard" -> toJson(g)) ~ ("thenBranch" -> toJson(t)) ~ ("elseBranch" -> toJson(f)))
@@ -100,7 +102,7 @@ object behaviors:
   private def unparseStatement(e: Expr, depth: Int): String =
     val indent = "  " * depth
     e match
-      case Assign(n, r) => s"$indent$n = ${unparseExpression(r)};"
+      case Assign(path, r) => s"$indent${path.mkString(".")} = ${unparseExpression(r)};"
       case Block(ss) =>
         val lines = ss.map(unparseStatement(_, depth + 1))
         (List(s"$indent{") ++ lines ++ List(s"$indent}")).mkString("\n")

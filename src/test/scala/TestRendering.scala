@@ -17,11 +17,12 @@ class TestRendering extends AnyFunSuite:
     Times(Constant(1), Constant(2)) -> """{"Times":[1,2]}""",
     Div(Constant(1), Constant(2)) -> """{"Div":[1,2]}""",
     Mod(Constant(1), Constant(2)) -> """{"Mod":[1,2]}""",
-    Assign("x", Variable("y")) -> """{"Assign":{"left":"x","right":{"Variable":"y"}}}""",
+    Assign(List("x"), Variable("y")) -> """{"Assign":{"left":["x"],"right":{"Variable":"y"}}}""",
+    Assign(List("x", "a", "b"), Constant(1)) -> """{"Assign":{"left":["x","a","b"],"right":1}}""",
     Block(Nil) -> """{"Block":[]}""",
     Block(List(Constant(1), Variable("x"))) -> """{"Block":[1,{"Variable":"x"}]}""",
-    ifNoElse -> """{"Cond":{"guard":1,"thenBranch":{"Block":[{"Assign":{"left":"x","right":2}}]},"elseBranch":{"Block":[]}}}""",
-    whileLoop -> """{"Loop":{"guard":{"Variable":"y"},"body":{"Block":[{"Assign":{"left":"r","right":{"Plus":[{"Variable":"r"},{"Variable":"x"}]}}},{"Assign":{"left":"y","right":{"Minus":[{"Variable":"y"},1]}}}]}}}"""
+    ifNoElse -> """{"Cond":{"guard":1,"thenBranch":{"Block":[{"Assign":{"left":["x"],"right":2}}]},"elseBranch":{"Block":[]}}}""",
+    whileLoop -> """{"Loop":{"guard":{"Variable":"y"},"body":{"Block":[{"Assign":{"left":["r"],"right":{"Plus":[{"Variable":"r"},{"Variable":"x"}]}}},{"Assign":{"left":["y"],"right":{"Minus":[{"Variable":"y"},1]}}}]}}}"""
   )
 
   for (ast, expected) <- jsonExamples do
@@ -80,6 +81,10 @@ class TestRendering extends AnyFunSuite:
     assert(unparse(complex2) == "(((1 + 2) - (-3 * 4)) % 5)")
     for ast <- List(complex1, complex2, UMinus(UMinus(Constant(3))), UMinus(Plus(Constant(1), Constant(2)))) do
       assert(ASTBuilder.parseAll(ASTBuilder.expr, unparse(ast)).get == ast)
+  }
+
+  test("assignments to fields print their path with dots") {
+    assert(unparse(Assign(List("list", "tail", "head"), Constant(4))) == "list.tail.head = 4;")
   }
 
   test("empty blocks and expression statements have source syntax") {

@@ -6,8 +6,8 @@ object ASTBuilder extends ExprParser[Expr]:
 
   override def onBlock = Block.apply
 
-  override def onAssign: String ~ Expr => Expr =
-    case name ~ value => Assign(name, value)
+  override def onAssign: String ~ List[String] ~ Expr => Expr =
+    case root ~ fields ~ value => Assign(root :: fields, value)
 
   override def onConditional: Expr ~ Expr ~ Option[Expr] => Expr =
     case guard ~ thenBranch ~ elseBranch => Cond(guard, thenBranch, elseBranch.getOrElse(Block(Nil)))
