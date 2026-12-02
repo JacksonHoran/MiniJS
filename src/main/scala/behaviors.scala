@@ -15,6 +15,11 @@ object behaviors:
   def evaluate(store: Store)(e: Expr): Value =
     def num(e: Expr): Int = evaluate(store)(e) match
       case Num(value) => value
+      case Ins(_)     => throw IllegalArgumentException("arithmetic on a structure")
+    // As in JavaScript, every structure is true, even an empty one.
+    def truthy(e: Expr): Boolean = evaluate(store)(e) match
+      case Num(value) => value != 0
+      case Ins(_)     => true
     e match
       case Constant(c) => Num(c)
       case UMinus(r)   => Num(-num(r))
@@ -30,13 +35,19 @@ object behaviors:
       case Assign(_, _) =>
         throw UnsupportedOperationException("assignment to a field is not supported yet")
       case Block(ss) => ss.foldLeft(Void)((_, s) => evaluate(store)(s))
-      case Cond(g, t, f) => evaluate(store)(if num(g) != 0 then t else f)
+      case Cond(g, t, f) => evaluate(store)(if truthy(g) then t else f)
       case Loop(g, b) =>
-        while num(g) != 0 do
+        while truthy(g) do
           val _ = evaluate(store)(b)
         Void
-      case Struct(_) | Select(_, _) =>
-        throw UnsupportedOperationException("structures are not supported yet")
+      case Struct(fs) =>
+        val fields = Store.empty
+        for (name, value) <- fs do fields(name) = evaluate(store)(value)
+        Ins(fields)
+      // JavaScript gives `undefined` for a missing field, but MiniJS has no `undefined`.
+      case Select(t, f) => evaluate(store)(t) match
+        case Ins(fields) => fields.getOrElse(f, throw NoSuchFieldException(f))
+        case Num(_)      => throw NoSuchFieldException(f)
 
   def size(e: Expr): Int = e match
     case Constant(c) => 1
