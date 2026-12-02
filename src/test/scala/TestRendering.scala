@@ -91,6 +91,30 @@ class TestRendering extends AnyFunSuite:
     assert(unparse(Assign(List("list", "tail", "head"), Constant(4))) == "list.tail.head = 4;")
   }
 
+  test("structures print inline with their fields in source order") {
+    val source = "x = { b: 3 + 4, a: {}, c: { d: y.e } };"
+    assert(unparse(ASTBuilder.parseAll(ASTBuilder.repl, source).get) ==
+      """{
+        |  x = { b: (3 + 4), a: {}, c: { d: y.e } };
+        |}""".stripMargin)
+  }
+
+  test("field selections print with dots inside expressions") {
+    val source = "while (curr) { sum = sum + curr.head ; curr = curr.tail ; }"
+    assert(unparse(ASTBuilder.parseAll(ASTBuilder.repl, source).get) ==
+      """{
+        |  while (curr) {
+        |    sum = (sum + curr.head);
+        |    curr = curr.tail;
+        |  }
+        |}""".stripMargin)
+  }
+
+  test("a structure used as a statement is parenthesized so it does not parse as a block") {
+    assert(unparse(ASTBuilder.parseAll(ASTBuilder.repl, "{ a: 1 };").get) == "{\n  ({ a: 1 });\n}")
+    assert(unparse(ASTBuilder.parseAll(ASTBuilder.repl, "({});").get) == "{\n  ({});\n}")
+  }
+
   test("empty blocks and expression statements have source syntax") {
     assert(unparse(Block(Nil)) == "{\n}")
     assert(unparse(Block(List(Plus(Constant(1), Constant(2)), Variable("x")))) == "{\n  (1 + 2);\n  x;\n}")

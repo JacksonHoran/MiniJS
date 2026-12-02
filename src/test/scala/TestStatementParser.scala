@@ -7,7 +7,7 @@ class TestStatementParser extends AnyFunSuite:
 
   private def parse(s: String) = ASTBuilder.parseAll(ASTBuilder.repl, s)
 
-  for (source, expected) <- validPrograms ++ structurePrograms do
+  for (source, expected) <- validPrograms do
     test(s"parses: $source") { assert(parse(source).get == expected) }
 
   for source <- invalidPrograms do

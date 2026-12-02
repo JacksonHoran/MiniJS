@@ -86,6 +86,13 @@ object TestFixtures:
 
   private def setX(value: Int) = Block(List(Assign(List("x"), Constant(value))))
 
+  private def struct(fields: (String, Expr)*) = Struct(ListMap(fields*))
+
+  private def select(root: String, fields: String*): Expr = fields.foldLeft(Variable(root): Expr)(Select.apply)
+
+  val listStruct =
+    struct("head" -> Constant(1), "tail" -> struct("head" -> Constant(2), "tail" -> struct("head" -> Constant(3), "tail" -> Constant(0))))
+
   /** Valid programs paired with the AST that `ASTBuilder.repl` produces. */
   val validPrograms: List[(String, Expr)] = List(
     "" -> Nil,
@@ -141,20 +148,7 @@ object TestFixtures:
     "r.course1.totalScore = x + 1;" ->
       List(Assign(List("r", "course1", "totalScore"), Plus(Variable("x"), Constant(1)))),
     "x . a = 9;" -> List(Assign(List("x", "a"), Constant(9))),
-    "if (1) { x.iffy = 2; }" -> List(Cond(Constant(1), Block(List(Assign(List("x", "iffy"), Constant(2)))), Block(Nil)))
-  ).map((source, statements) => source -> Block(statements))
-
-  private def struct(fields: (String, Expr)*) = Struct(ListMap(fields*))
-
-  private def select(root: String, fields: String*): Expr = fields.foldLeft(Variable(root): Expr)(Select.apply)
-
-  val listStruct =
-    struct("head" -> Constant(1), "tail" -> struct("head" -> Constant(2), "tail" -> struct("head" -> Constant(3), "tail" -> Constant(0))))
-
-  /** Valid programs with structures, paired with the AST that `ASTBuilder.repl` produces.
-    * Kept apart from `validPrograms` until the unparser supports structures.
-    */
-  val structurePrograms: List[(String, Expr)] = List(
+    "if (1) { x.iffy = 2; }" -> List(Cond(Constant(1), Block(List(Assign(List("x", "iffy"), Constant(2)))), Block(Nil))),
     "x = { a: 3 + 4, b: 5 + 6 };" ->
       List(Assign(List("x"), struct("a" -> Plus(Constant(3), Constant(4)), "b" -> Plus(Constant(5), Constant(6))))),
     "list = { head: 1, tail: { head: 2, tail: { head: 3, tail: 0 } } };" -> List(Assign(List("list"), listStruct)),
@@ -187,7 +181,8 @@ object TestFixtures:
             )
           )
         )
-      )
+      ),
+    "({});" -> List(struct())
   ).map((source, statements) => source -> Block(statements))
 
   /** Programs that `ASTBuilder.repl` must reject. */

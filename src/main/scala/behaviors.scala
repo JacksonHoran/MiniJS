@@ -105,6 +105,9 @@ object behaviors:
     case Times(l, r) => s"(${unparseExpression(l)} * ${unparseExpression(r)})"
     case Div(l, r) => s"(${unparseExpression(l)} / ${unparseExpression(r)})"
     case Mod(l, r) => s"(${unparseExpression(l)} % ${unparseExpression(r)})"
+    case Struct(fs) if fs.isEmpty => "{}"
+    case Struct(fs) => fs.map((name, value) => s"$name: ${unparseExpression(value)}").mkString("{ ", ", ", " }")
+    case Select(t, f) => s"${unparseExpression(t)}.$f"
     case _ => throw IllegalArgumentException("a statement cannot appear inside an expression")
 
   private def unparseStatement(e: Expr, depth: Int): String =
@@ -121,6 +124,8 @@ object behaviors:
       case Loop(g, b) =>
         val body = unparseStatement(b, depth).stripPrefix(indent)
         s"${indent}while (${unparseExpression(g)}) $body"
+      // A statement starting with `{` would parse as a block, so wrap a struct in parentheses, as JavaScript requires.
+      case Struct(_) => s"$indent(${unparseExpression(e)});"
       case _ => s"$indent${unparseExpression(e)};"
 
 end behaviors
