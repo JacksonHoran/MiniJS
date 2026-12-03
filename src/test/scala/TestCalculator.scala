@@ -204,4 +204,87 @@ class TestCalculator extends AnyFunSuite:
     assert(output.contains("Memory: Map(x -> Num(3))\nREAD minijs> "))
   }
 
+  private def results(output: String): List[String] =
+    output.linesIterator.filter(_.startsWith("It evaluates to ")).toList
+
+  private def lastMemory(output: String): String =
+    output.linesIterator.filter(_.startsWith("Memory: ")).toList.last
+
+  test("structure memory and returned values display nested Map instances") {
+    val output = session("x = { e: 5, d: 4, c: 3, b: 2, a: { inner: {} } };", "", "x;", "")
+    val value = "Ins(Map(a -> Ins(Map(inner -> Ins(Map()))), b -> Num(2), c -> Num(3), d -> Num(4), e -> Num(5)))"
+    assert(lastMemory(output) == s"Memory: Map(x -> $value)")
+    assert(results(output) == List("It evaluates to Success(Num(0))", s"It evaluates to Success($value)"))
+    assert(!output.contains("HashMap("))
+  }
+
+  private val recordsInput = List(
+    "r = {};",
+    "r.course1 = {};",
+    "r.course1.firstExamScore = 25;",
+    "r.course1.secondExamScore = 35;",
+    "r.course1.totalScore = r.course1.firstExamScore + r.course1.secondExamScore;",
+    "r.course2 = r.course1;"
+  )
+
+  test("the records example runs across REPL submissions with shared nested structures") {
+    val output = session(recordsInput.flatMap(line => List(line, ""))*)
+    val course = "Ins(Map(firstExamScore -> Num(25), secondExamScore -> Num(35), totalScore -> Num(60)))"
+    assert(results(output) == List.fill(6)("It evaluates to Success(Num(0))"))
+    assert(lastMemory(output) == s"Memory: Map(r -> Ins(Map(course1 -> $course, course2 -> $course)))")
+    assert(output.contains("The JSON structure corresponding to the AST is:"))
+    assert(output.contains("r.course1.totalScore = (r.course1.firstExamScore + r.course1.secondExamScore);"))
+    assert(!output.contains("HashMap("))
+  }
+
+  test("mutating either course alias updates the shared memory displayed by the REPL") {
+    val programs = recordsInput ++ List("r.course1.firstExamScore = 99;", "r.course2.extraScore = 10;", "r.course2.firstExamScore;")
+    val output = session(programs.flatMap(line => List(line, ""))*)
+    val course = "Ins(Map(extraScore -> Num(10), firstExamScore -> Num(99), secondExamScore -> Num(35), totalScore -> Num(60)))"
+    assert(results(output) == List.fill(8)("It evaluates to Success(Num(0))") :+ "It evaluates to Success(Num(99))")
+    assert(lastMemory(output) == s"Memory: Map(r -> Ins(Map(course1 -> $course, course2 -> $course)))")
+  }
+
+  test("the linked list example sums to six through the REPL and leaves the list intact") {
+    val output = session(
+      "l = { head: 1, tail: { head: 2, tail: { head: 3, tail: 0 } } };", "",
+      "sum = 0;", "", "curr = l;", "",
+      "while (curr) { sum = sum + curr.head; curr = curr.tail; }", "", "sum;", ""
+    )
+    val list = "Ins(Map(head -> Num(1), tail -> Ins(Map(head -> Num(2), tail -> Ins(Map(head -> Num(3), tail -> Num(0)))))))"
+    assert(results(output) == List.fill(4)("It evaluates to Success(Num(0))") :+ "It evaluates to Success(Num(6))")
+    assert(lastMemory(output) == s"Memory: Map(curr -> Num(0), l -> $list, sum -> Num(6))")
+    assert(output.contains(s"Memory: Map(curr -> $list, l -> $list, sum -> Num(0))"))
+    assert(!output.contains("HashMap("))
+  }
+
+  test("failed field assignments preserve nested memory and allow the next REPL input") {
+    for (source, error) <- List(
+      ("y.a = 1;", "NoSuchFieldException: y"),
+      ("x.missing.b = 1;", "NoSuchFieldException: missing"),
+      ("x.a.b = 1;", "NoSuchFieldException: a"),
+      ("x.a = z;", "NoSuchFieldException: z"),
+      ("x.new = z;", "NoSuchFieldException: z"),
+      ("x.a = 1 / 0;", "ArithmeticException: / by zero")
+    ) do
+      val output = session("x = { a: 7 };", "", source, "", "x.a;", "")
+      assert(results(output) == List(
+        "It evaluates to Success(Num(0))",
+        s"It evaluates to Failure(java.lang.$error)",
+        "It evaluates to Success(Num(7))"
+      ), source)
+      assert(lastMemory(output) == "Memory: Map(x -> Ins(Map(a -> Num(7))))", source)
+      assert(output.linesIterator.filter(_.startsWith("Memory: ")).drop(1).forall(
+        _ == "Memory: Map(x -> Ins(Map(a -> Num(7))))"
+      ), source)
+  }
+
+  test("command-line programs display structures using the same REPL formatting") {
+    val output = captureOutput(Calculator.main(Array("x = {}; x.a = { b: 3 }; x.a;")))
+    assert(output.startsWith("Memory: Map()\n"))
+    assert(output.contains("It evaluates to Success(Ins(Map(b -> Num(3))))"))
+    assert(lastMemory(output) == "Memory: Map(x -> Ins(Map(a -> Ins(Map(b -> Num(3))))))")
+    assert(!output.contains("HashMap("))
+  }
+
 end TestCalculator

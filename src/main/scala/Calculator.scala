@@ -6,8 +6,19 @@ import scala.util.{Try, Using}
 
 object Calculator:
 
+  // Render every level explicitly: converting only the outer store to Map
+  // still exposes mutable HashMap names inside structures. Sort for stable output.
+  private def formatStore(store: Store): String =
+    store.toList.sortBy(_._1).map { (name, value) =>
+      s"$name -> ${formatValue(value)}"
+    }.mkString("Map(", ", ", ")")
+
+  private def formatValue(value: Value): String = value match
+    case Value.Num(n) => s"Num($n)"
+    case Value.Ins(fields) => s"Ins(${formatStore(fields)})"
+
   def processExpr(input: String, store: Store = Store.empty): Unit =
-    println("Memory: " + store.toMap)
+    println("Memory: " + formatStore(store))
     processProgram(input, store)
 
   private def processProgram(input: String, store: Store): Unit =
@@ -22,12 +33,12 @@ object Calculator:
         println(pretty(render(toJson(expr))))
         println("The unparsed statements are:")
         println(unparse(expr))
-        println("It evaluates to " + Try(evaluate(store)(expr)))
+        println("It evaluates to " + Try(evaluate(store)(expr)).map(formatValue))
       case failure: ASTBuilder.NoSuccess =>
         val position = failure.next.pos
         println(s"Parse error at line ${position.line}, column ${position.column}: ${failure.msg}")
         println(position.longString)
-    println("Memory: " + store.toMap)
+    println("Memory: " + formatStore(store))
 
   def main(args: Array[String]): Unit =
     if args.length > 0 then
@@ -49,7 +60,7 @@ object Calculator:
 
     while running do
       try
-        if pending.isEmpty then println("Memory: " + store.toMap)
+        if pending.isEmpty then println("Memory: " + formatStore(store))
         val prompt = if pending.isEmpty then "minijs> " else "...> "
         val line = readLine(prompt)
         if line.trim.isEmpty then submitPending()
