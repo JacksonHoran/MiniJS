@@ -29,11 +29,17 @@ object behaviors:
       case Div(l, r)   => Num(num(l) / num(r))
       case Mod(l, r)   => Num(num(l) % num(r))
       case Variable(n) => store.getOrElse(n, throw NoSuchFieldException(n))
-      case Assign(List(n), r) =>
-        store(n) = evaluate(store)(r)
+      case Assign(Nil, _) =>
+        throw IllegalArgumentException("assignment requires a target")
+      case Assign(path, r) =>
+        // Resolve the parent map before evaluating the RHS. Only the final
+        // field may be new; missing or numeric intermediate values fail.
+        val target = path.init.foldLeft(store): (fields, name) =>
+          fields.getOrElse(name, throw NoSuchFieldException(name)) match
+            case Ins(next) => next
+            case Num(_)    => throw NoSuchFieldException(name)
+        target(path.last) = evaluate(store)(r)
         Void
-      case Assign(_, _) =>
-        throw UnsupportedOperationException("assignment to a field is not supported yet")
       case Block(ss) => ss.foldLeft(Void)((_, s) => evaluate(store)(s))
       case Cond(g, t, f) => evaluate(store)(if truthy(g) then t else f)
       case Loop(g, b) =>

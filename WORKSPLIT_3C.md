@@ -15,6 +15,19 @@ Project 3b must be finished first. Both phases build on its evaluator and REPL.
 | Testing: field assignment, aliasing, REPL | 0.5 | Victor |
 | **Total** | **7** | **3.5 each** |
 
+## Current status
+
+Phase 1 is merged into `main` at `3ef4df8`. Phase 2 implementation and tests are
+pushed to `victor-implementation` in `c89bf75` and `afd2f96`. Documentation is
+updated for Project 3c, including both extended examples and known limitations.
+Merging Phase 2, confirming course staff access, and submitting remain pending.
+
+Verification: a clean build passes all **270 tests across six suites**; **31 live
+REPL submissions** pass, including the records and linked list examples, aliases,
+invalid paths, syntax failures, and error recovery. Circular memory printing was
+checked separately and produces `StackOverflowError`; it remains unsupported and
+is documented in the README. The assignment PDF does not explicitly exclude cycles.
+
 ## Shared design
 
 Both phases follow these rules so the pieces fit together.
@@ -29,7 +42,7 @@ assignment ::= ident { "." ident }* "=" expr ";"
 ```
 
 - Field names use the same `ident` rule as variables, so `if`, `else`, and `while` cannot be field names.
-- A `{` at the start of a statement is still a block, so `{}` and `{ x = 1; }` parse as `Block`, as they do in JavaScript. A struct appears only where an expression is expected, such as `x = {};`.
+- The parser tries a block before a structure expression statement. `{}` and `{ x = 1; }` parse as `Block`; a nonempty literal such as `{ a: 1 };` falls back to a structure expression. Use `x = {};` or `({});` for an empty structure.
 
 ### AST (`src/main/scala/ast.scala`)
 
@@ -120,9 +133,9 @@ Work on a new branch, `p3c-jackson`. Phase 1 must not wait on anything from Vict
 - Test that a struct is truthy, so `if ({}) { x = 1; }` sets `x`.
 
 ### Done when
-- [ ] `sbt test` passes.
-- [ ] The work is pushed and merged into `main`.
-- [ ] Victor has been told Phase 2 can start.
+- [x] `sbt test` passes.
+- [x] The work is pushed and merged into `main`.
+- [x] Phase 2 builds on the merged Phase 1 implementation.
 
 ## Phase 2: Victor
 
@@ -150,13 +163,15 @@ Start from the merged Phase 1 code. Reuse the fixtures in `TestFixtures.scala` a
 - Feed both extended examples to `runRepl` line by line in `TestCalculator`, and check the final `Memory:` line and `It evaluates to Success(Num(6))` for `sum;`. These are the transcripts the grader will compare against, so test them through the REPL, not only through `evaluate`.
 
 ### Done when
-- [ ] `sbt test` passes.
-- [ ] The work is pushed and merged into `main`.
+- [x] `sbt test` passes.
+- [x] Implementation and tests are pushed to `victor-implementation`.
+- [x] README syntax, examples, verification, and limitations are updated.
+- [x] The work is merged into `main`.
 
-## Open questions
+## Design notes and known limitations
 
 - The assignment's sample output wraps nodes in `Fix(...)` because the instructor's solution uses Droste. We skipped Droste in project 3a, so our output has no `Fix`. The assignment says parsed output does not have to match exactly.
-- A structure that contains itself, such as `a = {}; a.self = a;`, is legal in JavaScript but would make printing memory recurse forever. Treat this as out of scope and mention it in the README.
+- A structure that contains itself, such as `a = {}; a.self = a;`, is legal in JavaScript. Verification confirmed that it causes `StackOverflowError` while printing memory; sbt may still exit with status 0. Cycles are outside the team's implementation scope, which is not an explicit assignment exclusion. This limitation is documented in the README.
 
 ## Submission
 

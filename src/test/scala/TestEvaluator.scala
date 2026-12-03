@@ -353,4 +353,113 @@ class TestEvaluator extends AnyFunSuite:
     assert(store("l") == ins("head" -> Num(1), "tail" -> ins("head" -> Num(2), "tail" -> ins("head" -> Num(3), "tail" -> Num(0)))))
   }
 
+  test("field assignment replaces an existing value without changing siblings") {
+    val (result, store) = run("x = { a: 3 + 4, b: 5 + 6 }; x.a = 9;")
+    assert(result.get == Void)
+    assert(store("x") == ins("a" -> Num(9), "b" -> Num(11)))
+  }
+
+  test("field assignment adds fields to existing structures") {
+    val (result, store) = run("x = { a: {}, b: 11 }; x.c = 13; x.a.d = 4;")
+    assert(result.get == Void)
+    assert(store("x") == ins("a" -> ins("d" -> Num(4)), "b" -> Num(11), "c" -> Num(13)))
+  }
+
+  test("field assignment updates the third linked list node") {
+    val source = "list = { head: 1, tail: { head: 2, tail: { head: 3, tail: 0 } } };"
+    val (result, store) = run(s"$source list.tail.tail.head = 4;")
+    assert(result.get == Void)
+    assert(store("list") == ins("head" -> Num(1), "tail" -> ins("head" -> Num(2), "tail" -> ins("head" -> Num(4), "tail" -> Num(0)))))
+    assert(run(store, "list.tail.tail.head;").get == Num(4))
+  }
+
+  test("field assignment evaluates the right side using the old field value") {
+    val (result, store) = run("x = { a: 7 }; x.a = x.a + 2;")
+    assert(result.get == Void)
+    assert(store("x") == ins("a" -> Num(9)))
+  }
+
+  test("field assignment can replace numbers with structures and structures with numbers") {
+    val store = Store.empty
+    assert(run(store, "x = { a: 1 }; x.a = { b: 2 };").get == Void)
+    assert(run(store, "x.a.b;").get == Num(2))
+    assert(run(store, "x.a = 3;").get == Void)
+    assert(store("x") == ins("a" -> Num(3)))
+  }
+
+  test("field assignment runs the course records example and preserves field aliases") {
+    val (result, store) = run(
+      "r = {}; r.course1 = {}; r.course1.firstExamScore = 25; r.course1.secondExamScore = 35; " +
+      "r.course1.totalScore = r.course1.firstExamScore + r.course1.secondExamScore; r.course2 = r.course1;"
+    )
+    assert(result.get == Void)
+    val courses = fieldsOf(store, "r")
+    val first = fieldsOf(courses, "course1")
+    val second = fieldsOf(courses, "course2")
+    assert(first eq second)
+    assert(first.toMap == Map("firstExamScore" -> Num(25), "secondExamScore" -> Num(35), "totalScore" -> Num(60)))
+    assert(run(store, "r.course1.firstExamScore = 99;").get == Void)
+    assert(run(store, "r.course2.firstExamScore;").get == Num(99))
+    assert(run(store, "r.course2.newScore = 10;").get == Void)
+    assert(run(store, "r.course1.newScore;").get == Num(10))
+  }
+
+  test("field assignment through a variable alias updates the original structure") {
+    val (result, store) = run("x = { a: 1 }; y = x; y.a = 2; y.b = 3; x.b;")
+    assert(result.get == Num(3))
+    assert(fieldsOf(store, "x") eq fieldsOf(store, "y"))
+    assert(store("x") == ins("a" -> Num(2), "b" -> Num(3)))
+  }
+
+  test("field assignment does not link separately created structures") {
+    val (_, store) = run("x = { a: 1 }; y = { a: 1 }; x.a = 2;")
+    assert(store("x") == ins("a" -> Num(2)))
+    assert(store("y") == ins("a" -> Num(1)))
+  }
+
+  test("field assignment rejects invalid paths without creating intermediate structures") {
+    val initial = "x = { a: { b: 7 }, c: 11 }; n = 5;"
+    for source <- List("y.a = 1;", "n.a = 1;", "x.missing.b = 1;", "x.c.b = 1;", "x.a.b.c = 1;") do
+      val store = Store.empty
+      assert(run(store, initial).isSuccess)
+      val expected = run(initial)._2
+      val result = run(store, source)
+      assert(failsWith[NoSuchFieldException](result), source)
+      assert(store.toMap == expected.toMap, source)
+  }
+
+  test("field assignment failures on the right side neither replace nor add fields") {
+    val initial = "x = { a: { b: 7 }, c: 11 };"
+    for target <- List("x.c", "x.new", "x.a.b", "x.a.new") do
+      for rhs <- List("z", "1 / 0", "1 % 0", "{} + 1", "x.missing") do
+        val store = Store.empty
+        assert(run(store, initial).isSuccess)
+        val expected = run(initial)._2
+        val result = run(store, s"$target = $rhs;")
+        val error = if rhs == "z" || rhs == "x.missing" then failsWith[NoSuchFieldException](result)
+          else if rhs == "{} + 1" then failsWith[IllegalArgumentException](result)
+          else failsWith[ArithmeticException](result)
+        assert(error, s"$target = $rhs")
+        assert(store.toMap == expected.toMap, s"$target = $rhs")
+  }
+
+  test("field assignment resolves the target before evaluating the right side") {
+    for (source, missing) <- List(
+      ("y.a = z;", "y"),
+      ("x = {}; x.a.b = z;", "a"),
+      ("x = 5; x.a = z;", "x"),
+      ("x = { a: 5 }; x.a.b = z;", "a")
+    ) do
+      val (result, _) = run(source)
+      assert(failsWith[NoSuchFieldException](result), source)
+      assert(result.failed.get.getMessage == missing, source)
+  }
+
+  test("field assignment failure keeps earlier updates and stops later statements") {
+    val (result, store) = run("x = { a: 1 }; x.a = 2; x.a = z; x.a = 9;")
+    assert(failsWith[NoSuchFieldException](result))
+    assert(store("x") == ins("a" -> Num(2)))
+    assert(run(store, "x.a = x.a + 1; x.a;").get == Num(3))
+  }
+
 end TestEvaluator
