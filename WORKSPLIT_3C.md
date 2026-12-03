@@ -166,7 +166,7 @@ Start from the merged Phase 1 code. Reuse the fixtures in `TestFixtures.scala` a
 - [x] `sbt test` passes.
 - [x] Implementation and tests are pushed to `victor-implementation`.
 - [x] README syntax, examples, verification, and limitations are updated.
-- [ ] The work is merged into `main`.
+- [x] The work is merged into `main`.
 
 ## Design notes and known limitations
 
