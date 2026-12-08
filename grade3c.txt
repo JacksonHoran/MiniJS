@@ -1,0 +1,38 @@
+COMP 371 Project 3c – Team 12
+
+Repository: Team_12
+Commit reviewed: 4de6a998ce9905ff87f744ddbb7b69b385c609d3 (4de6a99)
+Branch: main
+Working-tree status: clean
+Submission status: Tag verified (p3c tag matches HEAD 4de6a99; pending Sakai submission hash verification)
+
+1. Structure creation: 1/1
+- Evidence: ast.scala lines 21-22, values.scala lines 4-17, ASTBuilder.scala lines 40-41 (`ListMap`), and behaviors.scala lines 49-52 create Value.Ins(Store) instances preserving field source order.
+- Issues: None.
+
+2. Field selection: 1/1
+- Evidence: ast.scala line 23, ASTBuilder.scala lines 36-37, and behaviors.scala lines 54-56 handle single and chained selections and throw NoSuchFieldException on missing fields or numbers.
+- Issues: None.
+
+3. Assignment to existing field: 1/1
+- Evidence: behaviors.scala lines 34-42 resolve target map before evaluating RHS, reject missing/numeric intermediates without partial writes, update `target(path.last)`, and return Void (Num(0)).
+- Issues: None.
+
+4. Addition of a new field: 1/1
+- Evidence: behaviors.scala line 41 adds new fields via `target(path.last) = evaluate(store)(r)` at top and nested levels.
+- Issues: None.
+
+5. Testing: 2/2
+- Tests inspected: TestEvaluator.scala (lines 252-463), TestCalculator.scala (lines 213-288), TestRendering.scala (lines 90-116), TestStatementParser.scala, TestExprParser.scala, Main.scala.
+- Test command and actual results: `sbt test` -> 270 tests run, 270 succeeded, 0 failed across 6 suites. Exit code 0.
+- Coverage strengths: Outstanding coverage of all Project 3c features, empty/nested structs, chaining, updates, additions, evaluation order, error isolation, both extended handout examples, unparser parenthesization of `({ a: 1 });`, JSON, and 6 dedicated structure REPL tests.
+- Missing or weak tests: None.
+
+6. REPL integration: 1/1
+- Evidence: Calculator.scala lines 11-73 support multiline buffering, Ctrl-C/EOF, sorted `Map(...)` and `Ins(Map(...))` rendering at every nesting level, and persistent state, verified in TestCalculator across both extended examples and failed assignments.
+- Issues: None.
+
+TOTAL: 7.00/7
+
+Overall feedback:
+- Exemplary Project 3c implementation, REPL formatting, and exhaustive test suite.
